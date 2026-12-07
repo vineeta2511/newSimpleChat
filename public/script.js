@@ -1,0 +1,73 @@
+
+async function loadMessages() {
+
+    const response = await fetch('/messages');
+
+    const messages = await response.json();
+
+    const messagesDiv = document.getElementById('messages');
+
+    messagesDiv.innerHTML = '';
+
+    messages.forEach(msg => {
+
+        const div = document.createElement('div');
+
+        div.className = 'message';
+
+        const username = document.createElement('strong');
+        username.textContent = msg.username;
+
+        const messageText = document.createElement('p');
+        messageText.textContent = msg.message;
+
+        const time = document.createElement('small');
+        time.textContent = msg.time;
+
+        div.appendChild(username);
+        div.appendChild(messageText);
+        div.appendChild(time);
+
+        messagesDiv.appendChild(div);
+    });
+}
+
+
+// Send a new message
+async function sendMessage() {
+
+    const username = document.getElementById('username').value.trim();
+
+    const message = document.getElementById('message').value.trim();
+
+    if (!username || !message) {
+        alert('Please enter your name and message');
+        return;
+    }
+
+    const response = await fetch('/messages', {
+
+        method: 'POST',
+
+        headers: {
+            'Content-Type': 'application/json'
+        },
+
+        body: JSON.stringify({
+            username: username,
+            message: message
+        })
+    });
+
+    if (response.ok) {
+
+        document.getElementById('message').value = '';
+
+        loadMessages();
+
+    } else {
+        alert('Unable to send message');
+    }
+}
+
+loadMessages();
