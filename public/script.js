@@ -34,7 +34,8 @@ async function sendMessage() {
     const message = document.getElementById('message').value.trim();
 
     if (!username || !message) {
-        console.error('Please enter your name and message');
+        console.error('Username and message are required');
+        alert('Please enter your name and message');
         return;
     }
 
