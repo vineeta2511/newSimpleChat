@@ -27,11 +27,11 @@ app.post('/messages', (req, res) => {
         id: Date.now(),
         username: username,
         message: message,
-        time: new Date().toLocaleTimeString()
+        time: new Date().toISOString()
     };
 
     messages.push(newMessage);
-
+ 
     res.status(201).json({
         success: true,
         data: newMessage
