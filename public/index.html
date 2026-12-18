@@ -2,6 +2,8 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <meta charset="UTF-8">
+    <meta name = "viewport" content="width=device-width, initial-scale =1">
     <title>Simple Chat Application</title>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -11,29 +13,36 @@
 
         <h2>Simple Chat Application</h2>
 
-        <div class="input-area">
+        <form id="join-form" class="input-area">
             <input
                 type="text"
                 id="username"
-                placeholder="Enter your name"
+                placeholder="Enter your nickname"
+                maxlength="20"
+                autocomplete="nickname"
+                required
             >
+<button type="submit">Join Chat</button>
+</form>
 
-            <textarea
-                id="message"
-                placeholder="Write your message..."
-            ></textarea>
+<div  id ="chat" hidden>
+    <div id ="status" class ="status"> Connecting...</div>
 
-            <button onclick="sendMessage()">
-                Send Message
-            </button>
-        </div>
+    <div id="messages"></div>
 
-        <h3>Messages</h3>
-
-        <div id="messages"></div>
-
+    <form id="message-form" class="input-area">
+        <textarea 
+        id="message"
+        placeholder="Write your message ... (Enter to send, Shift+Enter for a new line)"
+        maxlength="1000"
+        autocomplete="off"
+        ></textarea>
+        <button type = "submit" id="send-button">Send Message</button>
+    </form>
+</div>      
     </div>
 
+    <script src="/socket.io/socket.io.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
