@@ -1,48 +1,80 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html>
-<head>
-    <meta charset="UTF-8">
-    <meta name = "viewport" content="width=device-width, initial-scale =1">
-    <title>Simple Chat Application</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ChatPulses Application</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
     <div class="chat-container">
+      <h2>ChatPulses Application</h2>
 
-        <h2>Simple Chat Application</h2>
+      <form id="join-form" class="input-area">
+        <input
+          type="text"
+          id="username"
+          placeholder="Enter your nickname"
+          maxlength="20"
+          autocomplete="nickname"
+          required
+        />
+        <button type="submit">Join Chat</button>
+      </form>
 
-        <form id="join-form" class="input-area">
-            <input
-                type="text"
-                id="username"
-                placeholder="Enter your nickname"
-                maxlength="20"
-                autocomplete="nickname"
-                required
-            >
-<button type="submit">Join Chat</button>
-</form>
+      <div id="chat" hidden>
+        <div id="status" class="status">Connecting...</div>
+        <div id="rooms" class="rooms" role="tablist" aria-label="Chat rooms">
+          <button
+            type="button"
+            class="room-tab active"
+            data-room="General"
+            role="tab"
+            aria-selected="true"
+          >
+            General
+          </button>
+          <button
+            type="button"
+            class="room-tab"
+            data-room="Study"
+            role="tab"
+            aria-selected="false"
+          >
+            Study
+          </button>
+          <button
+            type="button"
+            class="room-tab"
+            data-room="Random"
+            role="tab"
+            aria-selcted="false"
+          >
+            Random
+          </button>
+        </div>
 
-<div  id ="chat" hidden>
-    <div id ="status" class ="status"> Connecting...</div>
+        <div id="users" class="users"></div>
 
-    <div id="messages"></div>
+        <div id="messages"></div>
 
-    <form id="message-form" class="input-area">
-        <textarea 
-        id="message"
-        placeholder="Write your message ... (Enter to send, Shift+Enter for a new line)"
-        maxlength="1000"
-        autocomplete="off"
-        ></textarea>
-        <button type = "submit" id="send-button">Send Message</button>
-    </form>
-</div>      
+        <div id="typing" class="typing"></div>
+
+        <div id="error" class="error" role="alert"></div>
+
+        <form id="message-form" class="input-area">
+          <textarea
+            id="message"
+            placeholder="Write your message ... (Enter to send, Shift+Enter for a new line)"
+            autocomplete="off"
+          ></textarea>
+          <div id="counter" class="counter">0 / 500 </div>
+          <button type="submit" id="send-button">Send Message</button>
+        </form>
+      </div>
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="script.js"></script>
-</body>
+  </body>
 </html>

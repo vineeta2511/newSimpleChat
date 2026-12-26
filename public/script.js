@@ -7,9 +7,24 @@ const statusE1 = document.getElementById("status");
 const messagesDiv = document.getElementById("messages");
 const messageForm = document.getElementById("message-form");
 const messageInput = document.getElementById("message");
+const roomTabs = document.querySelectorAll(".room-tab");
+const usersDiv = document.getElementById("users");
+const typingDiv = document.getElementById("typing");
+const errorDiv = document.getElementById("error");
+const counterDiv = document.getElementById("counter");
 const sendButton = document.getElementById("send-button");
 
+const TYPING_TIMEOUT = 1500;
+const ERROR_TIMEOUT = 5000;
+const MAX_MESSAGE_LENGTH = 500;
+
 let nickname = null;
+let currentRoom = "General";
+let iAmTyping = false;
+let typingTimer = null;
+let errorTimer = null;
+
+const typingUsers = new Map();
 
 function formatTime(iso) {
   return new Date(iso).toLocaleTimeString([], {
@@ -23,7 +38,9 @@ function scrollToBottom() {
 }
 
 function addMessage(msg) {
-  const isMine = msg.senderId === socket.id;
+  const isMine = msg.senderId
+    ? msg.senderId === socket.id
+    : msg.username === nickname;
 
   const row = document.createElement("div");
   row.className = "message-row " + (isMine ? "mine" : "theirs");
@@ -63,6 +80,91 @@ function setConnected(connected) {
   sendButton.disabled = !connected;
 }
 
+function setActiveRoom(room) {
+  roomTabs.forEach((tab) => {
+    const active = tab.dataset.room === room;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+}
+
+function showError(text) {
+  errorDiv.textContent = text;
+  clearTimeout(errorTimer);
+  errorTimer = setTimeout(clearError, ERROR_TIMEOUT);
+}
+function clearError() {
+  errorDiv.textContent = "";
+  clearTimeout(errorTimer);
+}
+
+function updateCounter() {
+  const length = messageInput.value.trim().length;
+  counterDiv.textContent = length + " / " + MAX_MESSAGE_LENGTH;
+  counterDiv.classList.toggle("over", length > MAX_MESSAGE_LENGTH);
+}
+
+function renderUsers(users) {
+  usersDiv.replaceChildren();
+
+  const label = document.createElement("span");
+  label.className = "users-label";
+  label.textContent = " In " + currentRoom + " ( " + users.length + "): ";
+  usersDiv.appendChild(label);
+
+  users.forEach((user) => {
+    const chip = document.createElement("span");
+    chip.className = "user-chip" + (user.id === socket.id ? " me " : "");
+    chip.textContent = user.username + (user.id === socket.id ? " (you) " : "");
+
+    usersDiv.appendChild(chip);
+  });
+}
+
+function renderTyping() {
+  const names = [...typingUsers.values()];
+
+  if (names.length === 0) {
+    typingDiv.textContent = "";
+  } else if (names.length === 1) {
+    typingDiv.textContent = names[0] + " is typing ...";
+  } else if (names.length === 2) {
+    typingDiv.textContent = names[0] + " and " + names[1] + "are typing ...";
+  } else {
+    typingDiv.textContent = "Several people are typing...";
+  }
+}
+
+function stopTyping() {
+  clearTimeout(typingTimer);
+  if (iAmTyping) {
+    iAmTyping = false;
+    socket.emit("typing", false);
+  }
+}
+
+function enterChat() {
+  socket.emit("join", nickname);
+  socket.emit("join room", currentRoom);
+}
+
+function switchRoom(room) {
+  if (room === currentRoom || !socket.connected) return;
+
+  stopTyping();
+  currentRoom = room;
+  setActiveRoom(room);
+
+  typingUsers.clear();
+  renderTyping();
+  usersDiv.replaceChildren();
+  messagesDiv.replaceChildren();
+  clearError();
+
+  socket.emit("join room", room);
+  messageInput.focus();
+}
+
 joinForm.addEventListener("submit", (e) => {
   e.preventDefault();
 
@@ -77,6 +179,11 @@ joinForm.addEventListener("submit", (e) => {
   }
   messageInput.focus();
 });
+
+roomTabs.forEach((tab) => {
+  tab.addEventListener("click", () => switchRoom(tab.dataset.room));
+});
+
 socket.on("connect", () => {
   setConnected(true);
   if (nickname) {
@@ -85,24 +192,79 @@ socket.on("connect", () => {
 });
 socket.on("disconnect", () => {
   setConnected(false);
+  typingUsers.clear();
+  renderTyping();
+  iAmTyping = false;
+  clearTimeout(typingTimer);
 });
 
-socket.on("history", (message) => {
+socket.on("history", (data) => {
+  if (!data || data.room !== currentRoom) return;
   messagesDiv.replaceChildren();
-  message.forEach(addMessage);
+  data.message.forEach(addMessage);
 });
 
-socket.on("message", addMessage);
+socket.on("message", (msg) => {
+  if (msg.room !== currentRoom) return;
+  addMessage(msg);
 
-socket.on("notice", addNotice);
+  if (msg.senderId === socket.id) {
+    messageInput.value = "";
+    updateCounter();
+    clearError();
+  }
+});
+
+socket.on("notice", (notice) => {
+  if (notice.room !== currentRoom) return;
+  addNotice(notice);
+});
+
+socket.on("users", (data) => {
+  if (data.room !== currentRoom) return;
+  renderTyping(data.users);
+});
+
+socket.on("typing", (data) => {
+  if (data.room !== currentRoom) return;
+
+  if (data.isTyping) {
+    typingUsers.set(data.id, data.username);
+  } else {
+    typingUsers.delete(data.id);
+  }
+  renderTyping();
+});
+
+socket.on("error message", showError);
 
 messageForm.addEventListener("submit", (e) => {
   e.preventDefault();
-  const text = messageInput.value.trim();
-  if (!text || !socket.connected) return;
-  socket.emit("chat message", text);
-  messageInput.value = "";
-  messageInput.focus();
+  if (!socket.connected) return;
+
+  stopTyping();
+
+  socket.emit("chat message", { room: currentRoom, text: messageInput.value });
+});
+
+messageInput.addEventListener("input", () => {
+  updateCounter();
+  clearError();
+
+  if (!socket.connected) return;
+
+  if (messageInput.value.trim() === "") {
+    stopTyping();
+    return;
+  }
+
+  if (!iAmTyping) {
+    iAmTyping = true;
+    socket.emit("typing", true);
+  }
+
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(stopTyping, TYPING_TIMEOUT);
 });
 
 messageInput.addEventListener("keydown", (e) => {
@@ -111,6 +273,7 @@ messageInput.addEventListener("keydown", (e) => {
     messageForm.requestSubmit();
   }
 });
+
 setConnected(socket.connected);
 
 // async function loadMessages() {
